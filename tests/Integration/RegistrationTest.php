@@ -221,6 +221,66 @@ final class RegistrationTest extends WP_UnitTestCase {
 		$this->assertNotFalse( has_action( 'wp_ajax_flytedesk_register' ) );
 	}
 
+	/**
+	 * Regression test: a "Re-register" click whose request fails used to
+	 * replace the API key before the request was even sent, so flytedesk's
+	 * platform - still holding the previous key - got a 401 on every push
+	 * until a later attempt succeeded. The previous key must keep working
+	 * through failed attempts and stop working only once a new key has been
+	 * delivered with HTTP 200.
+	 */
+	public function test_api_key_rotation_takes_effect_only_once_delivery_is_confirmed(): void {
+		$client         = new Client();
+		$api_credential = new ApiCredential();
+		$client->ensure_initial_state();
+
+		$first_key = $this->register_with_response( $client, array( 'response' => array( 'code' => 200 ) ) );
+		$this->assertTrue( $api_credential->verify( $first_key ) );
+
+		$server_error_key = $this->register_with_response( $client, array( 'response' => array( 'code' => 500 ) ) );
+		$timed_out_key    = $this->register_with_response( $client, new \WP_Error( 'http_request_failed', 'Connection timed out' ) );
+
+		$this->assertTrue( $api_credential->verify( $first_key ), 'A failed re-registration must not revoke the key flytedesk already holds.' );
+		$this->assertTrue( $api_credential->verify( $server_error_key ), 'A failed attempt may still have reached flytedesk, so its key must work too.' );
+		$this->assertTrue( $api_credential->verify( $timed_out_key ), 'A failed attempt may still have reached flytedesk, so its key must work too.' );
+
+		$second_key = $this->register_with_response( $client, array( 'response' => array( 'code' => 200 ) ) );
+
+		$this->assertTrue( $api_credential->verify( $second_key ) );
+		$this->assertFalse( $api_credential->verify( $first_key ) );
+		$this->assertFalse( $api_credential->verify( $server_error_key ) );
+		$this->assertFalse( $api_credential->verify( $timed_out_key ) );
+	}
+
+	/**
+	 * Runs {@see Client::register()} with its outbound HTTP request answered
+	 * by `$response` (a `wp_remote_post()`-shaped array, or a WP_Error for a
+	 * transport failure) instead of reaching the network, and returns the
+	 * API key the request carried.
+	 *
+	 * @param array<string, mixed>|\WP_Error $response
+	 */
+	private function register_with_response( Client $client, $response ): string {
+		$sent_key = '';
+		$filter   = static function ( $preempt, array $args ) use ( $response, &$sent_key ) {
+			$sent_key = json_decode( $args['body'], true )['api_key'];
+
+			return $response;
+		};
+
+		add_filter( 'pre_http_request', $filter, 10, 2 );
+
+		try {
+			$client->register();
+		} finally {
+			remove_filter( 'pre_http_request', $filter, 10 );
+		}
+
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{64}$/', $sent_key );
+
+		return $sent_key;
+	}
+
 	public function test_consent_grant_persists_a_real_user_login_and_timestamp(): void {
 		$admin_id = self::factory()->user->create(
 			array(

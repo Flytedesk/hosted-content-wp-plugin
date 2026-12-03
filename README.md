@@ -63,7 +63,13 @@ A **Registration** page under **Hosted Content** in wp-admin shows a **Connect t
 
 `Registration\ApiCredential` generates and owns a single secret this plugin calls its "API key" - 256 bits of CSPRNG entropy, the same construction as the verification token. It is **not** a WordPress user, **not** a WordPress Application Password, and is entirely disconnected from WordPress's own authentication system: no user is created, no role or capability is granted to anyone, and `Rest\Controller::check_permission()` never calls `is_user_logged_in()` or `current_user_can()`. Only a SHA-256 hash of the key is ever stored - the plaintext is visible exactly once, at issuance, the same property WordPress's own Application Passwords have - and an incoming request's key is checked against that hash with `hash_equals()`.
 
-Every time a registration attempt runs (the initial "Connect to flytedesk" click or a later "Re-register"), a **fresh** key is issued and the previously-issued one stops working immediately, since verification has nothing left to compare it against. Deactivating the plugin also revokes the current key outright (`Plugin::deactivate()`), the same way any other integration's access should be pulled the moment it's turned off.
+Every time a registration attempt runs (the initial "Connect to flytedesk" click or a later "Re-register"), a **fresh** key is issued and sent. Rotation is two-phase, so a failed attempt can never lock flytedesk's platform out:
+
+* The new key is **unconfirmed** until sponsored.flytedesk.com answers the registration request with HTTP `200`. It works at once, but the confirmed key it is meant to replace keeps working too.
+* On that `200`, `ApiCredential::confirm_delivered()` makes the new key the confirmed key. The previous confirmed key and every other unconfirmed key stop working immediately, leaving exactly one valid key.
+* If the attempt fails (network error or a non-200 response), nothing is replaced. The failed attempt's key also stays valid until the next confirmed delivery, because a timeout or a `5xx` can still mean flytedesk received and stored it.
+
+The settings page's "API key issued" time is when the confirmed key was issued. Keys never expire on their own. Deactivating the plugin also revokes the current key outright (`Plugin::deactivate()`), the same way any other integration's access should be pulled the moment it's turned off.
 
 ## Local development setup
 

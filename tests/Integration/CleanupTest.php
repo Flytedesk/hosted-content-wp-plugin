@@ -34,14 +34,19 @@ final class CleanupTest extends WP_UnitTestCase {
 		$consent->grant( $admin_id );
 
 		$api_credential = new ApiCredential();
-		$key            = $api_credential->issue();
-		$this->assertTrue( $api_credential->verify( $key ) );
+		$confirmed_key  = $api_credential->issue();
+		$api_credential->confirm_delivered( $confirmed_key );
+		$unconfirmed_key = $api_credential->issue();
+		$this->assertTrue( $api_credential->verify( $confirmed_key ) );
+		$this->assertTrue( $api_credential->verify( $unconfirmed_key ) );
 
 		Plugin::deactivate();
 
-		$this->assertFalse( $api_credential->verify( $key ) );
+		$this->assertFalse( $api_credential->verify( $confirmed_key ) );
+		$this->assertFalse( $api_credential->verify( $unconfirmed_key ) );
 		$this->assertFalse( get_option( ApiCredential::OPTION_KEY_HASH ) );
 		$this->assertFalse( get_option( ApiCredential::OPTION_ISSUED_AT ) );
+		$this->assertFalse( get_option( ApiCredential::OPTION_UNCONFIRMED_KEY_HASHES ) );
 
 		// Deactivating must not lose registration state - only uninstalling does.
 		$this->assertSame( $token, $client->get_token() );
@@ -56,7 +61,8 @@ final class CleanupTest extends WP_UnitTestCase {
 		$client->ensure_initial_state();
 
 		$api_credential = new ApiCredential();
-		$key            = $api_credential->issue();
+		$api_credential->confirm_delivered( $api_credential->issue() );
+		$key = $api_credential->issue();
 		$this->assertTrue( $api_credential->verify( $key ) );
 
 		$verification_tracker = new VerificationTracker();
@@ -82,6 +88,7 @@ final class CleanupTest extends WP_UnitTestCase {
 			array(
 				ApiCredential::OPTION_KEY_HASH,
 				ApiCredential::OPTION_ISSUED_AT,
+				ApiCredential::OPTION_UNCONFIRMED_KEY_HASHES,
 				Client::OPTION_STATUS,
 				Client::OPTION_TOKEN,
 				Client::OPTION_LAST_ERROR,

@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A failed "Re-register" attempt no longer revokes the API key flytedesk's platform is using. The key used to be replaced before the registration request was sent, so a network error or non-200 response left the platform getting HTTP 401 on every push until a later attempt succeeded. A new key now replaces the old one only once sponsored.flytedesk.com acknowledges it with HTTP 200 (`ApiCredential::confirm_delivered()`).
+
 ## [1.0.0] - 2026-09-10
 
 ### Added

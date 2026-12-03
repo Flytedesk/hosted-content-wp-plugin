@@ -102,7 +102,10 @@ final class ClientTest extends BrainMonkeyTestCase {
 		$verification_tracker = \Mockery::mock( VerificationTracker::class );
 		$verification_tracker->shouldReceive( 'delete_all_data' )->once();
 
-		( new Client( $this->api_credential_that_issues( 'freshly-issued-api-key' ), $verification_tracker ) )->register();
+		$api_credential = $this->api_credential_that_issues( 'freshly-issued-api-key' );
+		$api_credential->shouldReceive( 'confirm_delivered' )->once()->with( 'freshly-issued-api-key' );
+
+		( new Client( $api_credential, $verification_tracker ) )->register();
 
 		$this->assertSame( '2026-09-10 12:00:00', $options[ Client::OPTION_LAST_ATTEMPT_AT ] );
 		$this->assertSame( Client::STATUS_SENT, $options[ Client::OPTION_STATUS ] );
@@ -128,7 +131,7 @@ final class ClientTest extends BrainMonkeyTestCase {
 		$options = array();
 		$this->capture_update_option( $options );
 
-		( new Client( $this->api_credential_that_issues( 'some-key' ) ) )->register();
+		( new Client( $this->api_credential_that_is_never_confirmed( 'some-key' ) ) )->register();
 
 		$this->assertArrayNotHasKey( Client::OPTION_STATUS, $options );
 		$this->assertSame( 500, $options[ Client::OPTION_LAST_HTTP_STATUS ] );
@@ -158,7 +161,7 @@ final class ClientTest extends BrainMonkeyTestCase {
 		$verification_tracker = \Mockery::mock( VerificationTracker::class );
 		$verification_tracker->shouldReceive( 'delete_all_data' )->never();
 
-		( new Client( $this->api_credential_that_issues( 'some-key' ), $verification_tracker ) )->register();
+		( new Client( $this->api_credential_that_is_never_confirmed( 'some-key' ), $verification_tracker ) )->register();
 	}
 
 	public function test_register_records_wp_error_message_on_network_failure(): void {
@@ -180,7 +183,7 @@ final class ClientTest extends BrainMonkeyTestCase {
 		Functions\expect( 'wp_remote_retrieve_response_code' )->never();
 		Functions\expect( 'wp_remote_retrieve_body' )->never();
 
-		( new Client( $this->api_credential_that_issues( 'some-key' ) ) )->register();
+		( new Client( $this->api_credential_that_is_never_confirmed( 'some-key' ) ) )->register();
 
 		$this->assertSame( 'Connection timed out', $options[ Client::OPTION_LAST_ERROR ] );
 		$this->assertSame( 0, $options[ Client::OPTION_LAST_HTTP_STATUS ] );
@@ -219,9 +222,23 @@ final class ClientTest extends BrainMonkeyTestCase {
 		$this->assertSame( $expected, $deleted );
 	}
 
-	private function api_credential_that_issues( string $key ): ApiCredential {
+	/**
+	 * @return ApiCredential&\Mockery\MockInterface
+	 */
+	private function api_credential_that_issues( string $key ) {
 		$api_credential = \Mockery::mock( ApiCredential::class );
 		$api_credential->shouldReceive( 'issue' )->once()->andReturn( $key );
+
+		return $api_credential;
+	}
+
+	/**
+	 * A failed attempt must never confirm its key: the key flytedesk's
+	 * platform already holds has to keep working.
+	 */
+	private function api_credential_that_is_never_confirmed( string $key ): ApiCredential {
+		$api_credential = $this->api_credential_that_issues( $key );
+		$api_credential->shouldReceive( 'confirm_delivered' )->never();
 
 		return $api_credential;
 	}

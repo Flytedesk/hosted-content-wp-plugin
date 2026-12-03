@@ -249,6 +249,11 @@ class Client {
 	 * unchanged and records the failure reason - it does not revert an
 	 * already-`accepted`/`rejected` site back to a lesser state just because
 	 * a later re-registration attempt failed.
+	 *
+	 * The key sent here replaces the previous one only on that HTTP 200
+	 * ({@see ApiCredential::confirm_delivered()}). A failed attempt leaves
+	 * the key flytedesk's platform already holds working, so a
+	 * "Re-register" click during an outage never locks the platform out.
 	 */
 	public function register(): void {
 		update_option( self::OPTION_LAST_ATTEMPT_AT, current_time( 'mysql' ) );
@@ -287,6 +292,7 @@ class Client {
 		update_option( self::OPTION_LAST_RESPONSE_BODY, mb_substr( $body, 0, self::MAX_STORED_RESPONSE_BODY ) );
 
 		if ( 200 === $code ) {
+			$this->api_credential->confirm_delivered( $api_key );
 			$this->set_status( self::STATUS_SENT );
 			update_option( self::OPTION_SENT_AT, current_time( 'mysql' ) );
 			delete_option( self::OPTION_LAST_ERROR );
