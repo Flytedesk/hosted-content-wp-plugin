@@ -2,10 +2,9 @@
 /**
  * Plugin Name:       Flytedesk Hosted Content
  * Description:       Publishes flytedesk-managed hosted/native articles to this site via a REST API, writing correct SEO metadata regardless of which SEO plugin (Yoast, Rank Math, All in One SEO) is active - or none at all.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.5
  * Requires PHP:      8.1
- * Tested up to:      7.1
  * Author:            flytedesk
  * Author URI:        https://flytedesk.com
  * License:           GPL v2 or later
@@ -24,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Disallow direct access.
 }
 
-define( 'FLYTEDESK_HOSTED_CONTENT_VERSION', '1.0.0' );
+define( 'FLYTEDESK_HOSTED_CONTENT_VERSION', '1.0.1' );
 define( 'FLYTEDESK_HOSTED_CONTENT_FILE', __FILE__ );
 define( 'FLYTEDESK_HOSTED_CONTENT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FLYTEDESK_HOSTED_CONTENT_URL', plugin_dir_url( __FILE__ ) );

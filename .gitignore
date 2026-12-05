@@ -1,5 +1,6 @@
 # Dependencies
 /vendor/
+/dist/
 /node_modules/
 
 # wp-env

@@ -4,7 +4,7 @@ Tags: seo, yoast, rank-math, aioseo, hosted-content
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,12 +32,21 @@ Authentication uses a flytedesk-generated API key, unique to this site and entir
 
 See README.md in the plugin directory for the full field reference and curl examples.
 
+== External services ==
+
+This plugin connects to one external service, the flytedesk platform's registration service. It is the backend of sponsored.flytedesk.com, flytedesk's marketplace for hosted content, and it is hosted on Supabase at `https://porvdidjoviqtbsmvhfo.supabase.co/functions/v1/wp-plugin-register`.
+
+What it is for: telling flytedesk that this site is ready to receive hosted content, and giving flytedesk the API key it must present when it pushes articles to this site's REST API.
+
+What is sent, and when: only after a site administrator clicks **Connect to flytedesk** (or **Re-register**) on the **Hosted Content → Registration** page in wp-admin, the plugin sends one HTTPS POST containing the site title, the site's domain, a random verification token, and the plugin's own API key for this site. Nothing is sent on activation, on a schedule, or from visitors' browsers, and no data about the site's visitors, users or content is sent.
+
+This service is provided by flytedesk: [Terms and conditions](https://www.flytedesk.com/terms-and-conditions), [Privacy policy](https://www.flytedesk.com/privacy-policy).
+
 == Installation ==
 
-1. Upload the `flytedesk-hosted-content` directory to `/wp-content/plugins/`.
-2. From the plugin directory on the server, run `composer install --no-dev` to install its runtime dependencies (there are none beyond the autoloader itself, but this step generates `vendor/autoload.php`, which the plugin requires to boot).
-3. Activate the plugin through the "Plugins" screen in WordPress. WordPress itself will refuse activation with an explanatory notice if the site doesn't meet the "Requires at least" / "Requires PHP" versions declared above.
-4. Visit **Hosted Content → Registration** in wp-admin, review exactly what connecting will do, and click **Connect to flytedesk**. That single click generates the site's own API key and sends the registration - nothing is sent anywhere before you take that action.
+1. Upload the `flytedesk-hosted-content` directory to `/wp-content/plugins/`, or install the zip from the "Plugins" screen.
+2. Activate the plugin through the "Plugins" screen in WordPress. WordPress itself will refuse activation with an explanatory notice if the site doesn't meet the "Requires at least" / "Requires PHP" versions declared above.
+3. Visit **Hosted Content → Registration** in wp-admin, review exactly what connecting will do, and click **Connect to flytedesk**. That single click generates the site's own API key and sends the registration - nothing is sent anywhere before you take that action.
 
 == Frequently Asked Questions ==
 
@@ -58,6 +67,12 @@ Yes. Markdown is converted to HTML and then passed through `wp_kses_post()`, whi
 See SECURITY.md in the plugin's repository - do not open a public issue for security reports.
 
 == Changelog ==
+
+= 1.0.1 =
+* The "Re-register" button no longer revokes the API key flytedesk is using: a new key replaces the current one only once flytedesk confirms it received it.
+* The plugin creates and deletes no WordPress users and no Application Passwords.
+* Documents the external registration service, with its terms and privacy links.
+* The release zip bundles the Composer autoloader, so no `composer install` step is needed.
 
 = 1.0.0 =
 * Initial release.

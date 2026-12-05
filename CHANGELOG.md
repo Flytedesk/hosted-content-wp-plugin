@@ -5,11 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-04
 
 ### Fixed
 
 - A failed "Re-register" attempt no longer revokes the API key flytedesk's platform is using. The key used to be replaced before the registration request was sent, so a network error or non-200 response left the platform getting HTTP 401 on every push until a later attempt succeeded. A new key now replaces the old one only once sponsored.flytedesk.com acknowledges it with HTTP 200 (`ApiCredential::confirm_delivered()`).
+
+### Changed
+
+- `readme.txt` gains an "External services" section disclosing the flytedesk registration service, the data it receives and when, with terms and privacy links.
+- The plugin header no longer declares "Tested up to"; `readme.txt` is its only source, as WordPress.org reads it.
+- `scripts/build-zip.php` builds the WordPress.org release zip (runtime files and the no-dev Composer autoloader only). The readme's `composer install` step is gone: the zip bundles `vendor/`.
 
 ## [1.0.0] - 2026-09-10
 
