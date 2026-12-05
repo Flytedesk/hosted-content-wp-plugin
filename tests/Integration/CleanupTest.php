@@ -61,9 +61,11 @@ final class CleanupTest extends WP_UnitTestCase {
 		$client->ensure_initial_state();
 
 		$api_credential = new ApiCredential();
-		$api_credential->confirm_delivered( $api_credential->issue() );
-		$key = $api_credential->issue();
-		$this->assertTrue( $api_credential->verify( $key ) );
+		$confirmed_key = $api_credential->issue();
+		$api_credential->confirm_delivered( $confirmed_key );
+		$unconfirmed_key = $api_credential->issue();
+		$this->assertTrue( $api_credential->verify( $confirmed_key ) );
+		$this->assertTrue( $api_credential->verify( $unconfirmed_key ) );
 
 		$verification_tracker = new VerificationTracker();
 		$verification_tracker->mark_create_verified();
@@ -82,7 +84,8 @@ final class CleanupTest extends WP_UnitTestCase {
 
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
 
-		$this->assertFalse( $api_credential->verify( $key ) );
+		$this->assertFalse( $api_credential->verify( $confirmed_key ) );
+		$this->assertFalse( $api_credential->verify( $unconfirmed_key ) );
 
 		foreach (
 			array(

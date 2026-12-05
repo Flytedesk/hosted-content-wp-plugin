@@ -129,9 +129,7 @@ class ApiCredential {
 	 * @return list<string>
 	 */
 	private function get_unconfirmed_hashes(): array {
-		$raw = get_option( self::OPTION_UNCONFIRMED_KEY_HASHES, array() );
-
-		return is_array( $raw ) ? array_values( array_filter( $raw, 'is_string' ) ) : array();
+		return get_option( self::OPTION_UNCONFIRMED_KEY_HASHES, array() );
 	}
 
 	/**

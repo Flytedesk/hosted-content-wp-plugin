@@ -75,7 +75,7 @@ final class ClientTest extends BrainMonkeyTestCase {
 	}
 
 	public function test_register_sends_the_issued_credential_and_sets_sent_status_on_http_200(): void {
-		Functions\when( 'get_option' )->justReturn( 'the-token' );
+		$this->stub_get_option_for_register();
 		Functions\when( 'get_bloginfo' )->justReturn( 'Publisher Site' );
 		Functions\when( 'home_url' )->justReturn( 'https://publisher.example.com' );
 		Functions\when( 'wp_parse_url' )->alias( static fn( string $url, int $component ) => parse_url( $url, $component ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- this closure IS the wp_parse_url() stub, so it must call the native parse_url() it stands in for.
@@ -84,13 +84,14 @@ final class ClientTest extends BrainMonkeyTestCase {
 		Functions\when( 'wp_remote_retrieve_body' )->justReturn( '{"received":true}' );
 		Functions\when( 'current_time' )->justReturn( '2026-09-10 12:00:00' );
 
-		Functions\expect( 'wp_json_encode' )->once()->with(
-			\Mockery::on(
-				static function ( $body ): bool {
-					return 'freshly-issued-api-key' === $body['api_key'];
-				}
-			)
-		)->andReturn( '{}' );
+		$sent_key = '';
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing(
+			static function ( array $body ) use ( &$sent_key ): string {
+				$sent_key = $body['api_key'];
+
+				return '{}';
+			}
+		);
 		Functions\expect( 'wp_remote_post' )->once()->andReturn( array( 'response' => array( 'code' => 200 ) ) );
 
 		$options = array();
@@ -98,14 +99,15 @@ final class ClientTest extends BrainMonkeyTestCase {
 		Functions\expect( 'delete_option' )->once()->with( Client::OPTION_LAST_ERROR );
 		Functions\expect( 'delete_option' )->once()->with( Client::OPTION_RESOLVED_AT );
 		Functions\expect( 'delete_option' )->once()->with( Client::OPTION_PING_RECEIVED_AT );
+		Functions\expect( 'delete_option' )->once()->with( ApiCredential::OPTION_UNCONFIRMED_KEY_HASHES );
 
 		$verification_tracker = \Mockery::mock( VerificationTracker::class );
 		$verification_tracker->shouldReceive( 'delete_all_data' )->once();
 
-		$api_credential = $this->api_credential_that_issues( 'freshly-issued-api-key' );
-		$api_credential->shouldReceive( 'confirm_delivered' )->once()->with( 'freshly-issued-api-key' );
+		( new Client( new ApiCredential(), $verification_tracker ) )->register();
 
-		( new Client( $api_credential, $verification_tracker ) )->register();
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{64}$/', $sent_key );
+		$this->assertSame( hash( 'sha256', $sent_key ), $options[ ApiCredential::OPTION_KEY_HASH ] );
 
 		$this->assertSame( '2026-09-10 12:00:00', $options[ Client::OPTION_LAST_ATTEMPT_AT ] );
 		$this->assertSame( Client::STATUS_SENT, $options[ Client::OPTION_STATUS ] );
@@ -116,7 +118,7 @@ final class ClientTest extends BrainMonkeyTestCase {
 	}
 
 	public function test_register_records_error_and_leaves_status_unchanged_on_non_200(): void {
-		Functions\when( 'get_option' )->justReturn( 'the-token' );
+		$this->stub_get_option_for_register();
 		Functions\when( 'get_bloginfo' )->justReturn( 'Publisher Site' );
 		Functions\when( 'home_url' )->justReturn( 'https://publisher.example.com' );
 		Functions\when( 'wp_parse_url' )->alias( static fn( string $url, int $component ) => parse_url( $url, $component ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- this closure IS the wp_parse_url() stub, so it must call the native parse_url() it stands in for.
@@ -131,8 +133,9 @@ final class ClientTest extends BrainMonkeyTestCase {
 		$options = array();
 		$this->capture_update_option( $options );
 
-		( new Client( $this->api_credential_that_is_never_confirmed( 'some-key' ) ) )->register();
+		( new Client() )->register();
 
+		$this->assertArrayNotHasKey( ApiCredential::OPTION_KEY_HASH, $options );
 		$this->assertArrayNotHasKey( Client::OPTION_STATUS, $options );
 		$this->assertSame( 500, $options[ Client::OPTION_LAST_HTTP_STATUS ] );
 		$this->assertStringContainsString( '500', $options[ Client::OPTION_LAST_ERROR ] );
@@ -145,7 +148,7 @@ final class ClientTest extends BrainMonkeyTestCase {
 	 * window (see {@see VerificationTracker::delete_all_data()}).
 	 */
 	public function test_register_does_not_reset_verification_data_on_a_failed_attempt(): void {
-		Functions\when( 'get_option' )->justReturn( 'the-token' );
+		$this->stub_get_option_for_register();
 		Functions\when( 'get_bloginfo' )->justReturn( 'Publisher Site' );
 		Functions\when( 'home_url' )->justReturn( 'https://publisher.example.com' );
 		Functions\when( 'wp_parse_url' )->alias( static fn( string $url, int $component ) => parse_url( $url, $component ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- this closure IS the wp_parse_url() stub, so it must call the native parse_url() it stands in for.
@@ -161,11 +164,11 @@ final class ClientTest extends BrainMonkeyTestCase {
 		$verification_tracker = \Mockery::mock( VerificationTracker::class );
 		$verification_tracker->shouldReceive( 'delete_all_data' )->never();
 
-		( new Client( $this->api_credential_that_is_never_confirmed( 'some-key' ), $verification_tracker ) )->register();
+		( new Client( new ApiCredential(), $verification_tracker ) )->register();
 	}
 
 	public function test_register_records_wp_error_message_on_network_failure(): void {
-		Functions\when( 'get_option' )->justReturn( 'the-token' );
+		$this->stub_get_option_for_register();
 		Functions\when( 'get_bloginfo' )->justReturn( 'Publisher Site' );
 		Functions\when( 'home_url' )->justReturn( 'https://publisher.example.com' );
 		Functions\when( 'wp_parse_url' )->alias( static fn( string $url, int $component ) => parse_url( $url, $component ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- this closure IS the wp_parse_url() stub, so it must call the native parse_url() it stands in for.
@@ -183,8 +186,9 @@ final class ClientTest extends BrainMonkeyTestCase {
 		Functions\expect( 'wp_remote_retrieve_response_code' )->never();
 		Functions\expect( 'wp_remote_retrieve_body' )->never();
 
-		( new Client( $this->api_credential_that_is_never_confirmed( 'some-key' ) ) )->register();
+		( new Client() )->register();
 
+		$this->assertArrayNotHasKey( ApiCredential::OPTION_KEY_HASH, $options );
 		$this->assertSame( 'Connection timed out', $options[ Client::OPTION_LAST_ERROR ] );
 		$this->assertSame( 0, $options[ Client::OPTION_LAST_HTTP_STATUS ] );
 		$this->assertSame( '', $options[ Client::OPTION_LAST_RESPONSE_BODY ] );
@@ -223,24 +227,14 @@ final class ClientTest extends BrainMonkeyTestCase {
 	}
 
 	/**
-	 * @return ApiCredential&\Mockery\MockInterface
+	 * Answers every get_option() with the stored registration token, except
+	 * the API key's unconfirmed-hashes list, which a real ApiCredential
+	 * reads as an array.
 	 */
-	private function api_credential_that_issues( string $key ) {
-		$api_credential = \Mockery::mock( ApiCredential::class );
-		$api_credential->shouldReceive( 'issue' )->once()->andReturn( $key );
-
-		return $api_credential;
-	}
-
-	/**
-	 * A failed attempt must never confirm its key: the key flytedesk's
-	 * platform already holds has to keep working.
-	 */
-	private function api_credential_that_is_never_confirmed( string $key ): ApiCredential {
-		$api_credential = $this->api_credential_that_issues( $key );
-		$api_credential->shouldReceive( 'confirm_delivered' )->never();
-
-		return $api_credential;
+	private function stub_get_option_for_register(): void {
+		Functions\when( 'get_option' )->alias(
+			static fn( string $option ) => ApiCredential::OPTION_UNCONFIRMED_KEY_HASHES === $option ? array() : 'the-token'
+		);
 	}
 
 	/**
