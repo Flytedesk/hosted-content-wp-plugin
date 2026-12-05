@@ -41,6 +41,11 @@
 		</properties>
 	</rule>
 
+	<!-- scripts/ is command-line release tooling: its exception messages and output never reach a web page. -->
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>scripts/*</exclude-pattern>
+	</rule>
+
 	<!-- PSR-4 classes are namespaced; WordPress's global-prefix requirement doesn't apply inside src/ or tests/. -->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<exclude-pattern>src/*</exclude-pattern>
