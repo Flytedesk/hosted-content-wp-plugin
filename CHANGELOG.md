@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `readme.txt` gains an "External services" section disclosing the flytedesk registration service, the data it receives and when, with terms and privacy links.
 - The plugin header no longer declares "Tested up to"; `readme.txt` is its only source, as WordPress.org reads it.
-- `scripts/build-zip.php` builds the WordPress.org release zip (runtime files and the no-dev Composer autoloader only). The readme's `composer install` step is gone: the zip bundles `vendor/`.
+- `scripts/build-zip.php` builds the WordPress.org release zip (runtime files, composer.json and the no-dev Composer autoloader only). The readme's `composer install` step is gone: the zip bundles `vendor/`.
 
 ## [1.0.0] - 2026-09-10
 

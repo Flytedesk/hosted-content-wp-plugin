@@ -6,7 +6,7 @@
  *
  * Needs PHP with the zip extension and Composer on the PATH. The zip holds one
  * top-level `flytedesk-hosted-content/` folder with the runtime files listed in
- * {@see ReleaseManifest::RUNTIME_PATHS} and a `--no-dev` Composer autoloader.
+ * {@see ReleaseManifest::RUNTIME_PATHS}, composer.json and a `--no-dev` Composer autoloader.
  * The default output is `dist/flytedesk-hosted-content.zip`.
  *
  * @package Flytedesk\HostedContent
@@ -88,11 +88,10 @@ function build( string $root, string $out ): string {
 			copy_tree( $root . '/' . $path, $plugin . '/' . $path );
 		}
 
-		// Composer needs its manifest to install; the release does not ship it.
+		// Plugin Check warns about a "vendor" folder without its composer.json, so the manifest ships; the lock file does not.
 		copy( $root . '/composer.json', $plugin . '/composer.json' );
 		copy( $root . '/composer.lock', $plugin . '/composer.lock' );
 		run( 'composer install --working-dir=' . escapeshellarg( $plugin ) . ' --no-dev --optimize-autoloader --classmap-authoritative --no-interaction --no-progress' );
-		unlink( $plugin . '/composer.json' );
 		unlink( $plugin . '/composer.lock' );
 
 		if ( ! is_dir( dirname( $out ) ) ) {
