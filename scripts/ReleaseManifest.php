@@ -58,11 +58,11 @@ final class ReleaseManifest {
 		}
 
 		$declared = array(
-			'plugin header Version'                 => $this->match( '/^[ \t\/*#@]*Version:[ \t]*(\S+)/m', $main ),
-			'FLYTEDESK_HOSTED_CONTENT_VERSION'      => $this->match( "/define\( 'FLYTEDESK_HOSTED_CONTENT_VERSION', '([^']+)'/", $main ),
-			'readme.txt Stable tag'                 => $this->match( '/^Stable tag:[ \t]*(\S+)/m', $readme ),
-			'readme.txt first changelog entry'      => $this->match( '/^== Changelog ==\s+= (\S+) =/m', $readme ),
-			'CHANGELOG.md first released version'   => $this->match( '/^## \[(\d[^\]]*)\]/m', $this->read( 'CHANGELOG.md' ) ),
+			'plugin header Version'               => $this->match( '/^[ \t\/*#@]*Version:[ \t]*(\S+)/m', $main ),
+			'FLYTEDESK_HOSTED_CONTENT_VERSION'    => $this->match( "/define\( 'FLYTEDESK_HOSTED_CONTENT_VERSION', '([^']+)'/", $main ),
+			'readme.txt Stable tag'               => $this->match( '/^Stable tag:[ \t]*(\S+)/m', $readme ),
+			'readme.txt first changelog entry'    => $this->match( '/^== Changelog ==\s+= (\S+) =/m', $readme ),
+			'CHANGELOG.md first released version' => $this->match( '/^## \[(\d[^\]]*)\]/m', $this->read( 'CHANGELOG.md' ) ),
 		);
 
 		$versions = array_unique( array_values( $declared ) );
