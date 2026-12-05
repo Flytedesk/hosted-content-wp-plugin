@@ -33,9 +33,9 @@ function remove_tree( string $path ): void {
 	}
 	$items = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $path, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
 	foreach ( $items as $item ) {
-		$item->isDir() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+		$item->isDir() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() );
 	}
-	rmdir( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+	rmdir( $path );
 }
 
 /**
@@ -47,11 +47,11 @@ function copy_tree( string $from, string $to ): void {
 		copy( $from, $to );
 		return;
 	}
-	mkdir( $to, 0777, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+	mkdir( $to, 0777, true );
 	$items = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $from, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST );
 	foreach ( $items as $item ) {
 		$target = $to . '/' . substr( $item->getPathname(), strlen( $from ) + 1 );
-		$item->isDir() ? mkdir( $target, 0777, true ) : copy( $item->getPathname(), $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+		$item->isDir() ? mkdir( $target, 0777, true ) : copy( $item->getPathname(), $target );
 	}
 }
 
@@ -60,7 +60,7 @@ function copy_tree( string $from, string $to ): void {
  * @throws RuntimeException When the command fails.
  */
 function run( string $command ): void {
-	passthru( $command, $status ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- Local release tooling.
+	passthru( $command, $status );
 	if ( 0 !== $status ) {
 		throw new RuntimeException( "Command failed with exit code {$status}: {$command}" );
 	}
@@ -81,7 +81,7 @@ function build( string $root, string $out ): string {
 	$stage    = sys_get_temp_dir() . '/' . ReleaseManifest::SLUG . '-build-' . bin2hex( random_bytes( 4 ) );
 	$plugin   = $stage . '/' . ReleaseManifest::SLUG;
 
-	mkdir( $plugin, 0777, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+	mkdir( $plugin, 0777, true );
 
 	try {
 		foreach ( ReleaseManifest::RUNTIME_PATHS as $path ) {
@@ -92,14 +92,14 @@ function build( string $root, string $out ): string {
 		copy( $root . '/composer.json', $plugin . '/composer.json' );
 		copy( $root . '/composer.lock', $plugin . '/composer.lock' );
 		run( 'composer install --working-dir=' . escapeshellarg( $plugin ) . ' --no-dev --optimize-autoloader --classmap-authoritative --no-interaction --no-progress' );
-		unlink( $plugin . '/composer.json' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
-		unlink( $plugin . '/composer.lock' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+		unlink( $plugin . '/composer.json' );
+		unlink( $plugin . '/composer.lock' );
 
 		if ( ! is_dir( dirname( $out ) ) ) {
-			mkdir( dirname( $out ), 0777, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+			mkdir( dirname( $out ), 0777, true );
 		}
 		if ( file_exists( $out ) ) {
-			unlink( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local release tooling.
+			unlink( $out );
 		}
 
 		$zip = new ZipArchive();
@@ -125,5 +125,5 @@ if ( realpath( $_SERVER['SCRIPT_FILENAME'] ?? '' ) === __FILE__ ) {
 	$default = $root . '/dist/' . ReleaseManifest::SLUG . '.zip';
 	$target  = $argv[1] ?? $default;
 	$built   = build( $root, $target );
-	echo "Built {$target} (version {$built})\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- CLI output.
+	echo "Built {$target} (version {$built})\n";
 }

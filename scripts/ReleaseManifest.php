@@ -86,7 +86,7 @@ final class ReleaseManifest {
 	}
 
 	private function read( string $relative_path ): string {
-		$contents = file_get_contents( $this->root . '/' . $relative_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local release tooling, not WordPress runtime.
+		$contents = file_get_contents( $this->root . '/' . $relative_path );.file_get_contents_file_get_contents -- Local release tooling, not WordPress runtime.
 		if ( false === $contents ) {
 			throw new RuntimeException( "Cannot read {$relative_path}." );
 		}

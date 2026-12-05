@@ -72,8 +72,8 @@ final class ReleaseManifestTest extends TestCase {
 			'readme_tested' => "Tested up to: 7.1\n",
 		);
 
-		file_put_contents( $this->root . '/flytedesk-hosted-content.php', "<?php\n/**\n * Version:           2.3.4\n{$o['header_extra']} */\ndefine( 'FLYTEDESK_HOSTED_CONTENT_VERSION', '2.3.4' );\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		file_put_contents( $this->root . '/readme.txt', "=== X ===\n{$o['readme_tested']}Stable tag: {$o['stable_tag']}\n\n== Changelog ==\n\n= 2.3.4 =\n* x\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		file_put_contents( $this->root . '/CHANGELOG.md', "# Changelog\n\n## [2.3.4] - 2026-01-01\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		file_put_contents( $this->root . '/flytedesk-hosted-content.php', "<?php\n/**\n * Version:           2.3.4\n{$o['header_extra']} */\ndefine( 'FLYTEDESK_HOSTED_CONTENT_VERSION', '2.3.4' );\n" );
+		file_put_contents( $this->root . '/readme.txt', "=== X ===\n{$o['readme_tested']}Stable tag: {$o['stable_tag']}\n\n== Changelog ==\n\n= 2.3.4 =\n* x\n" );
+		file_put_contents( $this->root . '/CHANGELOG.md', "# Changelog\n\n## [2.3.4] - 2026-01-01\n" );
 	}
 }

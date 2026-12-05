@@ -41,8 +41,15 @@
 		</properties>
 	</rule>
 
-	<!-- scripts/ is command-line release tooling: its exception messages and output never reach a web page. -->
+	<!-- scripts/ and the test of it are command-line release tooling: they use plain PHP filesystem and process functions, and their output never reaches a web page. -->
 	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>scripts/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>scripts/*</exclude-pattern>
+		<exclude-pattern>tests/Unit/ReleaseManifestTest.php</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
 		<exclude-pattern>scripts/*</exclude-pattern>
 	</rule>
 
