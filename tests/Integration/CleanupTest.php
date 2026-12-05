@@ -61,7 +61,7 @@ final class CleanupTest extends WP_UnitTestCase {
 		$client->ensure_initial_state();
 
 		$api_credential = new ApiCredential();
-		$confirmed_key = $api_credential->issue();
+		$confirmed_key   = $api_credential->issue();
 		$api_credential->confirm_delivered( $confirmed_key );
 		$unconfirmed_key = $api_credential->issue();
 		$this->assertTrue( $api_credential->verify( $confirmed_key ) );
